@@ -19,8 +19,8 @@
 <meta name="apple-mobile-web-app-title" content="米其林全球名录">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- ?v= must match ASSET_VER in sw.js: a new page must never run with an old cached script -->
-<link rel="stylesheet" href="upgrade.css?v=69">
-<link rel="preload" href="assets/fonts/passport-editorial-latin.woff2?v=69" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="upgrade.css?v=70">
+<link rel="preload" href="assets/fonts/passport-editorial-latin.woff2?v=70" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -471,27 +471,27 @@ dialog::backdrop{background:var(--shade)}
 <div id="inappBar" hidden><span>在微信等 App 里无法添加到主屏幕，也可能打不开地图。</span><button type="button" id="inappHow">怎么办</button><button type="button" id="inappX" aria-label="关闭">×</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="i18n.js?v=69"></script>
-<script src="back-to-top.js?v=69"></script>
-<script src="city-names.js?v=69"></script>
-<script src="my-navigation.js?v=69"></script>
-<script src="search-aliases.js?v=69"></script>
-<script src="guide-core.js?v=69"></script>
-<script src="address-localization.js?v=69"></script>
-<script src="restaurant-intro.js?v=69"></script>
-<script src="upgrade.js?v=69"></script>
-<script src="passport-share.js?v=69"></script>
-<script src="meal-photos.js?v=69"></script>
-<script src="trip-route.js?v=69"></script>
-<script src="cloud-sync.js?v=69"></script>
-<script src="guide-updates.js?v=69"></script>
+<script src="i18n.js?v=70"></script>
+<script src="back-to-top.js?v=70"></script>
+<script src="city-names.js?v=70"></script>
+<script src="my-navigation.js?v=70"></script>
+<script src="search-aliases.js?v=70"></script>
+<script src="guide-core.js?v=70"></script>
+<script src="address-localization.js?v=70"></script>
+<script src="restaurant-intro.js?v=70"></script>
+<script src="upgrade.js?v=70"></script>
+<script src="passport-share.js?v=70"></script>
+<script src="meal-photos.js?v=70"></script>
+<script src="trip-route.js?v=70"></script>
+<script src="cloud-sync.js?v=70"></script>
+<script src="guide-updates.js?v=70"></script>
 <script>
 const CONT=["亚洲","欧洲","北美洲","南美洲","大洋洲"];
 const LVN=["三星","二星","一星","必比登","入选"];
 const LVC=["#7a0d0a","#b3261e","#e0574d","#c98a00","#9a9390"];
 const PIN=["中国内地","中国香港","中国澳门","中国台湾"];
 const REPO="https://github.com/SparrowCinema/michelin-guide";
-const ASSET_VER="69"; // = ?v= on the asset tags above, UPGRADE_VER in upgrade.js and ASSET_VER in sw.js
+const ASSET_VER="70"; // = ?v= on the asset tags above, UPGRADE_VER in upgrade.js and ASSET_VER in sw.js
 const DATA_VER="20261125-1"; // bump whenever data.json changes so browsers skip their cached copy
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
@@ -499,7 +499,7 @@ const sum=a=>a.reduce((x,y)=>x+y,0);
 
 
 // ---- state ----
-const S={v:"list",l:"all",c:"",co:"",ci:"",q:"",cu:"",p:"",f:new Set(),sv:"",so:"region",near:false,nearErr:false,trip:"",change:"",budget:0,currency:"EUR"};
+const S={v:"list",l:"all",c:"",co:"",ci:"",q:"",cu:"",p:"",f:new Set(),sv:"",so:"region",near:false,nearBusy:false,nearErr:false,trip:"",change:"",budget:0,currency:"EUR"};
 let DB=null,page=1,showAllStats=false,ME=null,meTab=1,meOrder="time",meLimit=12;
 // Native <dialog> makes the background inert, but does not reliably stop page scrolling
 // (especially touch scrolling in Safari). Freeze the page before focus moves into a modal.
@@ -764,10 +764,17 @@ function renderList(){
   $('cityPrice').value=S.p;
   $('cityView').textContent=S.v==='map'?'查看列表':'查看地图';
   const sortEl=$("dirSort");if(sortEl){sortEl.hidden=S.v!=="list"||S.near;sortEl.value=S.so;}
-  if(S.near&&!ME&&S.nearErr){
+  if(S.near&&!ME&&S.nearBusy){
     $("scope").textContent="附近";$("count").textContent="";$("doneSheet").textContent="查看结果";
     const n=activeFilterCount();$("filterBtn").innerHTML="筛选"+(n?`<b>${n}</b>`:"");
-    $("list").innerHTML=`<div class="near-fallback"><h3>无法获取你的位置</h3><p>请在浏览器设置中允许定位权限，或直接按地区浏览名录。</p><div class="near-fallback-actions"><button type="button" class="btn primary" id="retryNear">重新获取定位</button><button type="button" class="btn" id="browseNearRegion">手动选城市</button></div></div>`;
+    $("list").innerHTML=`<div class="near-fallback near-loading" role="status" aria-live="polite"><span class="near-spinner" aria-hidden="true"></span><h3>正在获取你的位置……</h3><p>首次定位可能需要几秒钟，请允许浏览器访问位置信息。</p><div class="near-fallback-actions"><button type="button" class="btn" id="browseNearRegion">手动选城市</button></div></div>`;
+    $("more").hidden=true;return;
+  }
+  if(S.near&&!ME&&S.nearErr){
+    const info=geoFailCopy(S.nearErr);
+    $("scope").textContent="附近";$("count").textContent="";$("doneSheet").textContent="查看结果";
+    const n=activeFilterCount();$("filterBtn").innerHTML="筛选"+(n?`<b>${n}</b>`:"");
+    $("list").innerHTML=`<div class="near-fallback"><h3>${esc(info.title)}</h3><p>${esc(info.body)}</p><div class="near-fallback-actions"><button type="button" class="btn primary" id="retryNear">重新获取定位</button><button type="button" class="btn" id="browseNearRegion">手动选城市</button></div></div>`;
     $("more").hidden=true;return;
   }
   const all=filtered(),rs=listRows();
@@ -862,18 +869,100 @@ function render(opts={}){
   renderList();writeHash();
 }
 function reset(){page=1;showAllStats=false}
+let locateSeq=0,nearWaitT=null;
 function goTab(t){
   if(t==="near"){
     if(S.near&&ME&&S.v==="list"){window.scrollTo({top:0,behavior:"smooth"});return}
-    locateMe(()=>{S.v="list";S.near=true;S.nearErr=false;reset();render();window.scrollTo(0,0)},()=>{S.v="list";S.near=true;S.nearErr=true;reset();render();window.scrollTo(0,0)});return}
+    if(S.nearBusy&&S.near&&S.v==="list")return;
+    const seq=++locateSeq;
+    clearTimeout(nearWaitT);
+    // Avoid flashing a placeholder when geolocation resolves immediately (cached/granted);
+    // if Android GPS or a permission prompt takes >250ms, show the Nearby loading card right away.
+    nearWaitT=setTimeout(()=>{
+      if(seq!==locateSeq||ME)return;
+      S.v="list";S.near=true;S.nearErr=false;S.nearBusy=true;reset();render();window.scrollTo(0,0);
+    },250);
+    locateMe(()=>{
+      clearTimeout(nearWaitT);
+      if(seq!==locateSeq)return;
+      S.v="list";S.near=true;S.nearBusy=false;S.nearErr=false;reset();render();window.scrollTo(0,0);
+    },err=>{
+      clearTimeout(nearWaitT);
+      if(seq!==locateSeq)return;
+      S.v="list";S.near=true;S.nearBusy=false;S.nearErr=(err&&err.code)||2;reset();render();window.scrollTo(0,0);
+    });
+    return;
+  }
+  locateSeq++;clearTimeout(nearWaitT);S.nearBusy=false;
   if(t==="list"){S.near=false;S.nearErr=false}
   const changed=S.v!==t;S.v=t;reset();render();if(changed)window.scrollTo(0,0);
 }
+function geoFailCopy(code){
+  const e=typeof envInfo==="function"?envInfo():{inapp:false};
+  const android=/Android/i.test(navigator.userAgent);
+  const inappName=e.inapp?e.name.replace("里的网页",""):"";
+  if(code==="insecure")return {title:"当前连接不支持定位",body:"浏览器仅在 HTTPS 加密网址下允许定位，请通过 https:// 网址重新打开。",toast:"当前连接不是 HTTPS，无法使用定位"};
+  if(code==="unsupported")return {title:"这个浏览器不支持定位",body:"当前浏览器未提供定位接口，请改用系统浏览器打开，或直接手动选择城市。",toast:"这个浏览器不支持定位"};
+  if(code===1){
+    if(inappName)return {title:"需要开启定位权限",body:`当前在 ${inappName} 内置浏览器中，定位权限被拒绝。请在手机设置中允许 ${inappName} 访问位置，或点右上角在系统浏览器中打开。`,toast:`${inappName}内置浏览器拒绝了定位，可改用系统浏览器或手动选城市`};
+    if(android)return {title:"需要开启定位权限",body:"请在地址栏左侧点开网站设置允许“位置信息”，并在安卓“设置 → 应用 → 浏览器 → 权限”中允许位置权限，或直接手动选城市。",toast:"浏览器定位权限被拒绝，请在地址栏或系统设置里允许位置权限"};
+    return {title:"无法获取你的位置",body:"请在浏览器设置中允许定位权限，或直接按地区浏览名录。",toast:"没能获取位置，请在系统设置里允许浏览器定位"};
+  }
+  if(code===2){
+    if(android)return {title:"手机暂时无法定位",body:"请确认安卓下拉栏已打开“位置信息（定位服务）”；如果在室内或使用无谷歌服务的安卓浏览器，请移至窗边、改用手机自带浏览器重试，或直接手动选城市。",toast:"暂时无法获取位置，请确认手机“位置信息”已开启，或手动选城市"};
+    return {title:"暂时无法获取位置",body:"设备暂时无法取得定位信号，请检查系统定位服务是否开启，或直接手动选城市。",toast:"暂时无法获取位置信号，请检查系统定位服务或手动选城市"};
+  }
+  if(code===3){
+    if(android)return {title:"定位超时",body:"安卓设备在室内等待 GPS 信号时容易超时。请确认“位置信息”已开启后重试，或直接手动选城市。",toast:"获取位置超时，请确认系统定位已开启后重试，或手动选城市"};
+    return {title:"定位超时",body:"获取位置超时，请稍后重试或直接手动选择城市。",toast:"获取位置超时，请重试或手动选城市"};
+  }
+  return {title:"无法获取你的位置",body:"请在浏览器设置中允许定位权限，或直接按地区浏览名录。",toast:"没能获取位置，请在系统设置里允许浏览器定位"};
+}
+function requestGeoPosition(onOk,onErr){
+  if(!window.isSecureContext){if(onErr)onErr({code:"insecure"});return;}
+  if(!navigator.geolocation){if(onErr)onErr({code:"unsupported"});return;}
+  const android=/Android/i.test(navigator.userAgent);
+  // Android Chromium/WebView fails with enableHighAccuracy:false when Google Network Location is blocked or off;
+  // try GPS/Fused high-accuracy first on Android, then fall back to low-accuracy/cached fix (and vice versa elsewhere).
+  const tries=android
+    ?[{enableHighAccuracy:true,timeout:12000,maximumAge:300000},{enableHighAccuracy:false,timeout:8000,maximumAge:600000}]
+    :[{enableHighAccuracy:false,timeout:8000,maximumAge:300000},{enableHighAccuracy:true,timeout:12000,maximumAge:300000}];
+  let settled=false;
+  const finish=(ok,val)=>{if(settled)return;settled=true;ok?onOk(val):onErr&&onErr(val);};
+  const attempt=idx=>{
+    navigator.geolocation.getCurrentPosition(
+      p=>finish(true,p),
+      err=>{
+        const code=err&&err.code;
+        if(code!==1&&idx+1<tries.length){attempt(idx+1);return;}
+        if(android&&code!==1&&typeof navigator.geolocation.watchPosition==="function"){
+          let wid=null,timer=null;
+          const stop=()=>{if(wid!=null){try{navigator.geolocation.clearWatch(wid);}catch(e){}wid=null;}clearTimeout(timer);};
+          timer=setTimeout(()=>{stop();finish(false,err||{code:3});},6000);
+          try{
+            wid=navigator.geolocation.watchPosition(
+              p=>{stop();finish(true,p);},
+              e2=>{if(e2&&e2.code===1){stop();finish(false,e2);}},
+              {enableHighAccuracy:true,timeout:6000,maximumAge:600000}
+            );
+          }catch(e){stop();finish(false,err||{code:2});}
+          return;
+        }
+        finish(false,err||{code:2});
+      },
+      tries[idx]
+    );
+  };
+  attempt(0);
+}
 function locateMe(done,fail){
-  if(!navigator.geolocation){toast("这个浏览器不支持定位");if(fail)fail();return}
+  if(!window.isSecureContext){const info=geoFailCopy("insecure");toast(info.toast,4200);if(fail)fail({code:"insecure"});return}
+  if(!navigator.geolocation){const info=geoFailCopy("unsupported");toast(info.toast,4200);if(fail)fail({code:"unsupported"});return}
   toast("正在获取你的位置……");
-  navigator.geolocation.getCurrentPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};toast("已找到你的位置");done()},
-    ()=>{toast("没能获取位置，请在系统设置里允许浏览器定位");if(fail)fail();},{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+  requestGeoPosition(
+    p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};toast("已找到你的位置");if(done)done(p)},
+    err=>{const info=geoFailCopy(err&&err.code);toast(info.toast,4200);if(fail)fail(err||{code:2})}
+  );
 }
 
 // ---- map (Leaflet loaded on first use) ----
@@ -1051,7 +1140,7 @@ function showMap(fit){
 }
 
 // ---- toast / share / sheet ----
-let toastT;function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),2400)}
+let toastT;function toast(t,ms){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),ms||2400)}
 function copyText(t){
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
   return new Promise((ok,no)=>{const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();
@@ -1233,7 +1322,18 @@ document.addEventListener("keydown",e=>{
     if(!["input","textarea","select"].includes(tag)&&!document.activeElement?.isContentEditable){e.preventDefault();$("q").focus();$("q").select();}
   }
 });
-$("locate").addEventListener("click",()=>locateMe(()=>{drawMe();MAP.m.setView(mePoint(),14)}));
+$("locate").addEventListener("click",()=>{
+  const btn=$("locate");if(btn.getAttribute("aria-busy")==="true")return;
+  btn.setAttribute("aria-busy","true");btn.classList.add("is-locating");
+  locateMe(()=>{
+    btn.removeAttribute("aria-busy");btn.classList.remove("is-locating");
+    if(!MAP.m)return;
+    if(S.co===""){const want=inMainland(ME.lat,ME.lng);if(want!==MAP.amap){setTiles(want);drawMarkers();}}
+    drawMe();MAP.m.setView(mePoint(),14);
+  },()=>{
+    btn.removeAttribute("aria-busy");btn.classList.remove("is-locating");
+  });
+});
 $("mapInteract").addEventListener("click",()=>{if(!MAP.ready){toast("地图正在加载，请稍后再试");return;}setMapInteraction(!MAP.interactive)});
 $("fitMap").addEventListener("click",()=>{if(MAP.ready)fitMapView(filtered().filter(r=>r.lat!=null))});
 $("mapListJump").addEventListener("click",()=>{setMapInteraction(false);const target=$("mapResults");target.style.scrollMarginTop=($("controls").getBoundingClientRect().height+16)+"px";target.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"})});
@@ -1241,7 +1341,7 @@ $("map").addEventListener("keydown",e=>{if(e.key==="Escape"){setMapInteraction(f
 document.addEventListener("click",e=>{
   const locBtn=e.target.closest("[data-map-focus]");if(locBtn){focusMapRestaurant(locBtn.dataset.mapFocus);return;}
   if(e.target.closest("#retryNear")){goTab("near");return;}
-  if(e.target.closest("#browseNearRegion")){S.near=false;S.nearErr=false;render();openSheet();requestAnimationFrame(()=>$("placeFind").focus());return;}
+  if(e.target.closest("#browseNearRegion")){locateSeq++;clearTimeout(nearWaitT);S.near=false;S.nearBusy=false;S.nearErr=false;render();openSheet();requestAnimationFrame(()=>$("placeFind").focus());return;}
   if(e.target.closest("[data-retry-map]")){showMap(true);return;}
   const b=e.target.closest(".fav");if(!b)return;
   if(b.dataset.v==="2"){upOpenVisit(b.dataset.u);return}
