@@ -382,7 +382,62 @@ const {chromium}=require('playwright');
     }
     await enCtx.close();
 
+    // ---- 4. Android geolocation: high-accuracy first, fallback chain, watchPosition rescue, immediate stop on denial & map AMap switch ----
+    const androidUA='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    const andCtx=await browser.newContext({locale:'zh-CN',userAgent:androidUA,viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    await stubRoutes(andCtx);
+    const andPage=await andCtx.newPage();
+    andPage.on('pageerror',e=>errors.push('android-geo: '+e.message));
+    await andPage.addInitScript(()=>{
+      window.__geoCalls=[];window.__geoMode='fallback-low';window.__clearedWatches=[];
+      const fakePos={coords:{latitude:31.2304,longitude:121.4737,accuracy:25}};
+      navigator.geolocation.getCurrentPosition=(ok,err,opt)=>{
+        window.__geoCalls.push({fn:'get',hi:!!opt?.enableHighAccuracy});
+        if(window.__geoMode==='deny'){err({code:1,message:'denied'});return;}
+        if(window.__geoMode==='fallback-low'){
+          if(opt?.enableHighAccuracy){err({code:2,message:'gps unavailable'});return;}
+          ok(fakePos);return;
+        }
+        if(window.__geoMode==='watch-rescue'){err({code:3,message:'timeout'});return;}
+        ok(fakePos);
+      };
+      navigator.geolocation.watchPosition=(ok,err,opt)=>{
+        window.__geoCalls.push({fn:'watch',hi:!!opt?.enableHighAccuracy});
+        setTimeout(()=>ok(fakePos),30);
+        return 77;
+      };
+      navigator.geolocation.clearWatch=id=>{window.__clearedWatches.push(id);};
+    });
+    await andPage.goto(url+'/?lang=zh');
+    await andPage.waitForFunction(()=>typeof DB!=='undefined'&&DB);
+    // Case A: Android tries highAccuracy:true first, falls back to highAccuracy:false on code 2
+    await andPage.locator('#tabbar [data-tab="near"]').click();
+    await andPage.waitForFunction(()=>!!ME&&document.querySelectorAll('#list ul.rl li').length>0);
+    const callsA=await andPage.evaluate(()=>window.__geoCalls);
+    assert.deepEqual(callsA,[{fn:'get',hi:true},{fn:'get',hi:false}],'Android should try high-accuracy first then low-accuracy fallback');
+    // Case B: Both getCurrentPosition attempts time out -> watchPosition rescues and clears watch
+    await andPage.evaluate(()=>{ME=null;S.near=false;window.__geoCalls=[];window.__clearedWatches=[];window.__geoMode='watch-rescue';});
+    await andPage.locator('#tabbar [data-tab="near"]').click();
+    await andPage.waitForFunction(()=>!!ME&&document.querySelectorAll('#list ul.rl li').length>0);
+    const callsB=await andPage.evaluate(()=>({calls:window.__geoCalls,cleared:window.__clearedWatches}));
+    assert.deepEqual(callsB.calls,[{fn:'get',hi:true},{fn:'get',hi:false},{fn:'watch',hi:true}],'Android should rescue cold GPS via watchPosition');
+    assert.deepEqual(callsB.cleared,[77],'watchPosition should clear watch immediately after first fix');
+    // Case C: PERMISSION_DENIED stops on first attempt without retrying and shows Android permission guidance
+    await andPage.evaluate(()=>{ME=null;S.near=false;window.__geoCalls=[];window.__geoMode='deny';});
+    await andPage.locator('#tabbar [data-tab="near"]').click();
+    await andPage.waitForSelector('.near-fallback');
+    const denyInfo=await andPage.evaluate(()=>({calls:window.__geoCalls,txt:document.querySelector('.near-fallback')?.innerText||''}));
+    assert.deepEqual(denyInfo.calls,[{fn:'get',hi:true}],'PERMISSION_DENIED must stop immediately without retrying');
+    assert(denyInfo.txt.includes('安卓')&&denyInfo.txt.includes('位置权限'),'Android denial fallback should show Android-specific guidance');
+    // Case D: Map #locate switches to China AMap GCJ-02 tiles and draws blue user dot
+    await andPage.evaluate(()=>{ME=null;window.__geoMode='ok';});
+    await andPage.locator('#tabbar [data-tab="map"]').click();
+    await andPage.waitForFunction(()=>MAP.ready&&MAP.layer);
+    await andPage.locator('#locate').click();
+    await andPage.waitForFunction(()=>!!MAP.me&&MAP.amap===true);
+    await andCtx.close();
+
     assert.deepEqual(errors,[]);
-    console.log('PASS: global-ux — font version parity, ranked autocomplete, / shortcut, 4-lang header menu, clickable guides, active filter chips, directory sort, saved filters, desktop map split-view & clustering, list->map locate, booking/hours/Apple+Google+AMap links, nearby fallback, route reorder/slot/localized text, sync QR/privacy/cloud-delete, mobile Me 320–390 typography/sync-code/settings/accordion, en/ja/fr i18n, 320–1600 zero overflow.');
+    console.log('PASS: global-ux — font version parity, ranked autocomplete, / shortcut, 4-lang header menu, clickable guides, active filter chips, directory sort, saved filters, desktop map split-view & clustering, list->map locate, booking/hours/Apple+Google+AMap links, nearby fallback, Android high-accuracy/watchPosition geolocation + map AMap switch, route reorder/slot/localized text, sync QR/privacy/cloud-delete, mobile Me 320–390 typography/sync-code/settings/accordion, en/ja/fr i18n, 320–1600 zero overflow.');
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e.stack||e);process.exit(1);});

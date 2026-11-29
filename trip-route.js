@@ -92,9 +92,16 @@ if(typeof window!=='undefined')(()=>{
       if(e.target.closest('[data-route-reset]')){setCustom(null);draw();toast('已恢复最优路线');return;}
       if(e.target.closest('#routeHere')){
         if(ST.start){ST.start=null;draw();return;}
+        const btn=e.target.closest('#routeHere');
+        if(btn.disabled)return;
+        if(typeof requestGeoPosition==='function'){
+          btn.disabled=true;btn.textContent='定位中…';
+          requestGeoPosition(pos=>{ST.start={lat:pos.coords.latitude,lng:pos.coords.longitude,me:true};draw();},()=>{toast('没有拿到位置，仍从第一家出发');draw();});
+          return;
+        }
         if(!navigator.geolocation){toast('这个浏览器无法获取位置');return;}
-        e.target.closest('#routeHere').textContent='定位中…';
-        navigator.geolocation.getCurrentPosition(pos=>{ST.start={lat:pos.coords.latitude,lng:pos.coords.longitude,me:true};draw();},()=>{toast('没有拿到位置，仍从第一家出发');draw();},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});return;}
+        btn.disabled=true;btn.textContent='定位中…';
+        navigator.geolocation.getCurrentPosition(pos=>{ST.start={lat:pos.coords.latitude,lng:pos.coords.longitude,me:true};draw();},()=>{toast('没有拿到位置，仍从第一家出发');draw();},{enableHighAccuracy:true,timeout:12000,maximumAge:300000});return;}
       if(e.target.closest('[data-route-copy]')){copyText(textPlan()).then(()=>toast('已复制行程，可直接粘贴'),()=>toast('复制失败'));return;}
       const open=e.target.closest('[data-route-open]');if(open){upOpenDetail(open.dataset.routeOpen);return;}
     });
