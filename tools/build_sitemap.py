@@ -2,14 +2,14 @@
 """Write sitemap.xml: the directory plus a ?restaurant= page for every starred and Bib Gourmand restaurant.
 
 Usage: python3 tools/build_sitemap.py [data.json] [sitemap.xml]
-Rerun after updating data.json. Submit https://sparrowcinema.github.io/michelin-guide/sitemap.xml once in
+Rerun after updating data.json. Submit https://michelin.sparrowcinema.org/sitemap.xml once in
 Google Search Console / Bing Webmaster Tools (a project site cannot use the domain's robots.txt).
 """
 import json, sys
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
-BASE = 'https://sparrowcinema.github.io/michelin-guide/'
+BASE = 'https://michelin.sparrowcinema.org/'
 src = sys.argv[1] if len(sys.argv) > 1 else 'data.json'
 out = sys.argv[2] if len(sys.argv) > 2 else 'sitemap.xml'
 d = json.load(open(src, encoding='utf-8'))

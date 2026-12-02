@@ -2,7 +2,7 @@
 
 全球约 2 万家米其林餐厅的中文名录：三星、二星、一星、必比登推介和入选餐厅。
 
-网址：https://sparrowcinema.github.io/michelin-guide/
+网址：https://michelin.sparrowcinema.org/
 
 | 三星 | 二星 | 一星 | 必比登 | 入选 | 合计 |
 |---|---|---|---|---|---|
