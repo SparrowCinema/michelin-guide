@@ -19,8 +19,8 @@
 <meta name="apple-mobile-web-app-title" content="米其林全球名录">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- ?v= must match ASSET_VER in sw.js: a new page must never run with an old cached script -->
-<link rel="stylesheet" href="upgrade.css?v=71">
-<link rel="preload" href="assets/fonts/passport-editorial-latin.woff2?v=71" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="upgrade.css?v=72">
+<link rel="preload" href="assets/fonts/passport-editorial-latin.woff2?v=72" as="font" type="font/woff2" crossorigin>
 <script>
 const DATA_VER="20261201-1"; // bump whenever data.json changes so browsers skip their cached copy
 window.__mgDataP=fetch("data.json?v="+DATA_VER);
@@ -36,6 +36,12 @@ window.__mgUpdP=fetch("updates.json?v="+DATA_VER).then(r=>r.ok?r.json():null).ca
 (function(){var ua=navigator.userAgent;if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){
   var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute("content","width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover")}})();
 </script>
+<!-- 换网址搬家（domain-move.js、docs/domain-move.md）：新网址第一次打开时从旧网址取回本机记录；旧网址在新网址生效后转到新网址。启动先等 window.MG_MOVE。 -->
+<script src="domain-move.js?v=72"></script>
+<script>window.MG_MOVE=(function(){try{var M=window.MGMove;if(!M||!window.Promise)return null;
+var probe=function(){return new Promise(function(r){var s=document.createElement("script"),d=0,f=function(v){if(!d){d=1;r(v)}};s.src=M.MOVE.bridge.replace(/move\.html$/,"move-check.js")+"?t="+Date.now();s.onload=function(){f(window.__mgMoveOK===1)};s.onerror=function(){f(false)};setTimeout(function(){f(false)},4000);document.head.appendChild(s)})};
+var env={ls:localStorage,ss:sessionStorage,location:location,history:history,probe:probe,fetch:window.fetch?window.fetch.bind(window):function(){return Promise.reject()},standalone:(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true};
+return M.runArrive(env).then(function(v){return v||M.runDepart(env)})["catch"](function(){return null});}catch(e){return null}})();</script>
 <script>try{const t=localStorage.getItem("mg-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 body{margin:0}
@@ -187,6 +193,7 @@ details.others summary{cursor:pointer;color:var(--red);font-size:14px}
 .tabbar{display:none}
 #toast{position:fixed;left:50%;bottom:calc(24px + var(--tabh) + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13px;z-index:3000;pointer-events:none;opacity:0;transition:opacity .2s;max-width:86vw;text-align:center}
 #toast.on{opacity:1}
+.move-card{position:fixed;left:12px;right:12px;bottom:calc(16px + var(--tabh) + env(safe-area-inset-bottom,0px));z-index:2900;max-width:520px;margin:0 auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px 16px;font-size:14px;line-height:1.6}.move-card p{margin:0 0 10px}.move-card div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);max-width:min(680px,calc(100vw - 32px));max-height:min(86vh,900px);padding:0;box-sizing:border-box}
 dialog::backdrop{background:var(--shade)}
 .dlg{padding:22px 22px 26px;font-size:14px;line-height:1.75}
@@ -476,27 +483,27 @@ dialog::backdrop{background:var(--shade)}
 <div id="inappBar" hidden><span>在微信等 App 里无法添加到主屏幕，也可能打不开地图。</span><button type="button" id="inappHow">怎么办</button><button type="button" id="inappX" aria-label="关闭">×</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="i18n.js?v=71"></script>
-<script src="back-to-top.js?v=71"></script>
-<script src="city-names.js?v=71"></script>
-<script src="my-navigation.js?v=71"></script>
-<script src="search-aliases.js?v=71"></script>
-<script src="guide-core.js?v=71"></script>
-<script src="address-localization.js?v=71"></script>
-<script src="restaurant-intro.js?v=71"></script>
-<script src="upgrade.js?v=71"></script>
-<script src="passport-share.js?v=71"></script>
-<script src="meal-photos.js?v=71"></script>
-<script src="trip-route.js?v=71"></script>
-<script src="cloud-sync.js?v=71"></script>
-<script src="guide-updates.js?v=71"></script>
+<script src="i18n.js?v=72"></script>
+<script src="back-to-top.js?v=72"></script>
+<script src="city-names.js?v=72"></script>
+<script src="my-navigation.js?v=72"></script>
+<script src="search-aliases.js?v=72"></script>
+<script src="guide-core.js?v=72"></script>
+<script src="address-localization.js?v=72"></script>
+<script src="restaurant-intro.js?v=72"></script>
+<script src="upgrade.js?v=72"></script>
+<script src="passport-share.js?v=72"></script>
+<script src="meal-photos.js?v=72"></script>
+<script src="trip-route.js?v=72"></script>
+<script src="cloud-sync.js?v=72"></script>
+<script src="guide-updates.js?v=72"></script>
 <script>
 const CONT=["亚洲","欧洲","北美洲","南美洲","大洋洲"];
 const LVN=["三星","二星","一星","必比登","入选"];
 const LVC=["#7a0d0a","#b3261e","#e0574d","#c98a00","#9a9390"];
 const PIN=["中国内地","中国香港","中国澳门","中国台湾"];
 const REPO="https://github.com/SparrowCinema/michelin-guide";
-const ASSET_VER="71"; // = ?v= on the asset tags above, UPGRADE_VER in upgrade.js and ASSET_VER in sw.js
+const ASSET_VER="72"; // = ?v= on the asset tags above, UPGRADE_VER in upgrade.js and ASSET_VER in sw.js
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -1510,6 +1517,28 @@ matchMedia("(max-width:700px)").addEventListener("change",()=>{closeSheet();if(D
 // ---- load ----
 // A page and its scripts can come from different releases while caches catch up (GitHub Pages lets
 // browsers keep files ~10 minutes). Detect that, re-download the current files once, and reload.
+/* 换网址后的提示：记录已搬来（轻提示）；旧网址还有用餐照片（点一下搬过来）；主屏幕 App 还停在旧网址（引导用同步码） */
+function moveNotice(mv){
+  const M=window.MGMove;if(!M)return;
+  const en=typeof MGI18n!=="undefined"&&MGI18n.nonZh,tx=(zh,e)=>en?e:zh;
+  let done=0;try{done=+sessionStorage.getItem("mg-mig-done")||0;sessionStorage.removeItem("mg-mig-done")}catch(e){}
+  if(done)toast(tx("已把旧网址上的收藏和记录搬到新网址","Your saved places moved over from the old address"),4200);
+  const card=(html,wire)=>setTimeout(()=>{const d=document.createElement("div");d.className="move-card";d.setAttribute("role","region");d.setAttribute("aria-label",tx("搬到新网址","Moved to a new address"));d.innerHTML=html;document.body.appendChild(d);wire(d)},done?4400:0); // 等「已搬来」的提示消失再出现，免得挡住按钮
+  if(mv==="banner"){
+    card(`<p>${tx("米其林名录搬到了新网址 <b>michelin.sparrowcinema.org</b>。主屏幕上的这个图标还连着旧网址：先在「我的 › 数据与同步」生成同步码，再用浏览器打开新网址输入同步码带走记录，然后重新添加到主屏幕。","This guide now lives at <b>michelin.sparrowcinema.org</b>. This home-screen icon still opens the old address: create a sync code under My › Data and sync, open the new address in your browser, enter the code, then add it to your home screen again.")}</p><div><a class="btn primary" href="${M.MOVE.to}/" target="_blank" rel="noopener">${tx("打开新网址","Open new address")}</a><button type="button" class="btn" data-x>${tx("知道了","Got it")}</button></div>`,d=>d.querySelector("[data-x]").onclick=()=>d.remove());
+    return;
+  }
+  const n=M.pendingPhotos(localStorage);if(!n||M.MOVE.targets.indexOf(location.origin)<0)return;
+  card(`<p>${tx(`旧网址上还有 ${n} 张用餐照片。点「搬过来」会打开一个小窗口，照片只在你的浏览器里搬运。`,`${n} meal photo${n>1?"s":""} are still on the old address. “Move them” opens a small window; photos stay in your browser.`)}</p><div><button type="button" class="btn primary" data-go>${tx("搬过来","Move them")}</button><button type="button" class="btn" data-x>${tx("不用了","Not now")}</button></div>`,d=>{
+    d.querySelector("[data-x]").onclick=()=>{M.dismissPhotos(localStorage);d.remove()};
+    d.querySelector("[data-go]").onclick=e=>{
+      const b=e.currentTarget;b.disabled=true;b.textContent=tx("正在搬…","Moving…");
+      M.pullPhotos({ls:localStorage,idb:window.indexedDB,open:u=>window.open(u,"mg-move-photos","popup,width=420,height=360"),addEventListener:(t,f)=>window.addEventListener(t,f),removeEventListener:(t,f)=>window.removeEventListener(t,f)})
+        .then(r=>{d.remove();toast(tx(`已搬来 ${r.saved} 张照片`,`Moved ${r.saved} photo${r.saved===1?"":"s"}`),3000);if(r.saved)setTimeout(()=>location.reload(),1200)})
+        .catch(err=>{b.disabled=false;b.textContent=tx("再试一次","Try again");toast(err&&err.message==="blocked"?tx("小窗口被浏览器拦截了，请允许弹出窗口后再试","The browser blocked the window. Allow pop-ups and try again"):tx("这次没搬成，可以再试一次","That didn’t work. Try again"),4200)});
+    };
+  });
+}
 async function healMismatch(){
   const got=typeof UPGRADE_VER==="undefined"?"none":UPGRADE_VER;if(got===ASSET_VER)return false;
   const key=ASSET_VER+"|"+got;try{if(sessionStorage.getItem("mg-heal")===key)return false;sessionStorage.setItem("mg-heal",key)}catch(e){return false}
@@ -1519,6 +1548,8 @@ async function healMismatch(){
   location.reload();return true;
 }
 (async()=>{
+  let mv=null;try{mv=await (window.MG_MOVE||null)}catch(e){}
+  if(mv==="leave")return;
   if(await healMismatch())return;
   const fromHash=readHash();
   if(!fromHash){try{const s=localStorage.getItem("mg");if(s&&!s.startsWith("{")){history.replaceState(null,"","#"+s);readHash()}}catch(e){}}
@@ -1541,6 +1572,7 @@ async function healMismatch(){
     if(typeof MGUpdates!=="undefined")MGUpdates.start();
     if(typeof MGSync!=="undefined")MGSync.start();
     if(typeof MGMe!=="undefined")MGMe.mount();
+    moveNotice(mv);
     warmSearchIndex();
     if("serviceWorker" in navigator&&location.protocol==="https:")setTimeout(()=>navigator.serviceWorker.register("sw.js").catch(()=>{}),1200);
   }catch(e){$("list").innerHTML='<p class="empty">数据没能载入，请刷新页面再试。</p>'}
