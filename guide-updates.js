@@ -47,8 +47,8 @@ const MGUpdates=(()=>{
     const today=new Date().toISOString().slice(0,10),sched=(DB.E||[]).filter(g=>g[7]&&g[7][1]>=today.slice(0,g[7][1].length)).map(g=>[g,g[7]]).sort((a,b)=>a[1][1].localeCompare(b[1][1]));
     const fresh=(DB.E||[]).filter(g=>g[4]&&u.from&&g[4]>u.from&&g[4]<=u.data);
     box.hidden=false;
-    // Folded to one line by default so the search box and restaurants lead the page; tap to expand.
-    if(!open){box.classList.add('ub-compact');box.classList.toggle('ub-unseen',seen!==u.data);
+    // Show the update card expanded for new unseen releases; fold to one line after the reader dismisses it.
+    if(seen===u.data&&!open){box.classList.add('ub-compact');box.classList.remove('ub-unseen');
       box.innerHTML=`<button type="button" class="ub-bar" data-ub="open" aria-expanded="false"><span class="ub-dot" aria-hidden="true"></span><b>${EN()?'This update':'本次更新'}</b><span>${h(short(u.data))}${fresh.length?` · ${fresh.map(g=>h(EN()?g[2]:g[1])+' '+g[3]).slice(0,2).join('、')}`:''}</span><span class="ub-bar-stats">${sum(gs,'added')?`+${sum(gs,'added')}`:''} ${sum(gs,'removed')?`−${sum(gs,'removed')}`:''} ${sum(gs,'up')?`↑${sum(gs,'up')}`:''}</span><i aria-hidden="true">›</i></button>`;return;}
     box.classList.remove('ub-compact','ub-unseen');
     box.innerHTML=`<div class="ub-head"><span class="ub-dot" aria-hidden="true"></span><div><p class="ub-kicker">${EN()?'THIS UPDATE':'本次更新'}</p><h2>${EN()?`Data as of ${day(u.data)}`:`名单更新至 ${day(u.data)}`}</h2></div><button type="button" class="ub-close" data-ub="close" aria-label="${EN()?'Hide':'收起'}">×</button></div>
@@ -120,7 +120,8 @@ const MGUpdates=(()=>{
       if(a==='close'){open=false;try{localStorage.setItem('mg-upd-seen',UPD.updates[0].data);}catch(err){}render();}
       if(a==='open'){open=true;try{localStorage.setItem('mg-upd-seen',UPD.updates[0].data);}catch(err){}render();document.getElementById('updateBanner')?.scrollIntoView({block:'nearest',behavior:'smooth'});}
       if(a==='guides')guidesDialog();});
-    fetch('updates.json?v='+(typeof DATA_VER!=='undefined'?DATA_VER:'')).then(r=>r.ok?r.json():null).then(j=>{UPD=j;render();}).catch(()=>{});
+    const req=window.__mgUpdP||fetch('updates.json?v='+(typeof DATA_VER!=='undefined'?DATA_VER:'')).then(r=>r.ok?r.json():null);
+    req.then(j=>{UPD=j;render();}).catch(()=>{});
   }
   return {start,render,detailHTML,guideOf,edition,guidesDialog};
 })();

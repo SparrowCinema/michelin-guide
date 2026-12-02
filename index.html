@@ -19,8 +19,13 @@
 <meta name="apple-mobile-web-app-title" content="米其林全球名录">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- ?v= must match ASSET_VER in sw.js: a new page must never run with an old cached script -->
-<link rel="stylesheet" href="upgrade.css?v=70">
-<link rel="preload" href="assets/fonts/passport-editorial-latin.woff2?v=70" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="upgrade.css?v=71">
+<link rel="preload" href="assets/fonts/passport-editorial-latin.woff2?v=71" as="font" type="font/woff2" crossorigin>
+<script>
+const DATA_VER="20261201-1"; // bump whenever data.json changes so browsers skip their cached copy
+window.__mgDataP=fetch("data.json?v="+DATA_VER);
+window.__mgUpdP=fetch("updates.json?v="+DATA_VER).then(r=>r.ok?r.json():null).catch(()=>null);
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -471,28 +476,27 @@ dialog::backdrop{background:var(--shade)}
 <div id="inappBar" hidden><span>在微信等 App 里无法添加到主屏幕，也可能打不开地图。</span><button type="button" id="inappHow">怎么办</button><button type="button" id="inappX" aria-label="关闭">×</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="i18n.js?v=70"></script>
-<script src="back-to-top.js?v=70"></script>
-<script src="city-names.js?v=70"></script>
-<script src="my-navigation.js?v=70"></script>
-<script src="search-aliases.js?v=70"></script>
-<script src="guide-core.js?v=70"></script>
-<script src="address-localization.js?v=70"></script>
-<script src="restaurant-intro.js?v=70"></script>
-<script src="upgrade.js?v=70"></script>
-<script src="passport-share.js?v=70"></script>
-<script src="meal-photos.js?v=70"></script>
-<script src="trip-route.js?v=70"></script>
-<script src="cloud-sync.js?v=70"></script>
-<script src="guide-updates.js?v=70"></script>
+<script src="i18n.js?v=71"></script>
+<script src="back-to-top.js?v=71"></script>
+<script src="city-names.js?v=71"></script>
+<script src="my-navigation.js?v=71"></script>
+<script src="search-aliases.js?v=71"></script>
+<script src="guide-core.js?v=71"></script>
+<script src="address-localization.js?v=71"></script>
+<script src="restaurant-intro.js?v=71"></script>
+<script src="upgrade.js?v=71"></script>
+<script src="passport-share.js?v=71"></script>
+<script src="meal-photos.js?v=71"></script>
+<script src="trip-route.js?v=71"></script>
+<script src="cloud-sync.js?v=71"></script>
+<script src="guide-updates.js?v=71"></script>
 <script>
 const CONT=["亚洲","欧洲","北美洲","南美洲","大洋洲"];
 const LVN=["三星","二星","一星","必比登","入选"];
 const LVC=["#7a0d0a","#b3261e","#e0574d","#c98a00","#9a9390"];
 const PIN=["中国内地","中国香港","中国澳门","中国台湾"];
 const REPO="https://github.com/SparrowCinema/michelin-guide";
-const ASSET_VER="70"; // = ?v= on the asset tags above, UPGRADE_VER in upgrade.js and ASSET_VER in sw.js
-const DATA_VER="20261201-1"; // bump whenever data.json changes so browsers skip their cached copy
+const ASSET_VER="71"; // = ?v= on the asset tags above, UPGRADE_VER in upgrade.js and ASSET_VER in sw.js
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -558,7 +562,9 @@ function km(a,b,c,d){const R=6371,p=Math.PI/180,x=Math.sin((c-a)*p/2)**2+Math.co
 // ---- data ----
 function prep(d){
   const nonZh=typeof MGI18n!=="undefined"&&MGI18n.nonZh,loc=nonZh?MGI18n.lang:"zh";
-  const C=d.countries,T=d.cities.map(t=>nonZh?[t[2]||t[0],...t.slice(1)]:t);
+  const coll=typeof Intl!=="undefined"&&Intl.Collator?new Intl.Collator(loc):null;
+  const cmp=coll?(a,b)=>coll.compare(a,b):(a,b)=>a.localeCompare(b,loc);
+  const C=d.countries,rawCities=d.cities,T=rawCities.map(t=>nonZh?[t[2]||t[0],...t.slice(1)]:t);
   const ctryTot=C.map(()=>0),cityTot=T.map(()=>0);
   d.r.forEach(r=>{cityTot[r[3]]++;ctryTot[T[r[3]][1]]++});
   const corder=C.map((c,i)=>i).sort((a,b)=>CONT.indexOf(C[a][2])-CONT.indexOf(C[b][2])
@@ -567,7 +573,7 @@ function prep(d){
   const rows=d.r.map(r=>{const t=T[r[3]],c=C[t[1]],cu=r[5]>=0?d.cuisines[r[5]]:"";
     const o={n:r[0],zh:nonZh?"":r[1],zhn:r[1],kind:r[2]&3,ci:r[3],co:t[1],l:r[4],cu,cue:r[5]>=0&&d.cuisines_en?d.cuisines_en[r[5]]:"",cui:r[5],p:r[6],u:r[7],w:r[8],a:r[9],
       lat:r[10],lng:r[11],green:!!r[12],h:r[13]||"",bp:r[14]||0,la:r[15]||"",ml:c[1]==="Chinese Mainland",
-      s:nonZh?r[0]:r[1]||r[0],k:MG.index([r[0],r[1],d.cities[r[3]][0],t[0],t[2]||"",c[0],c[1],cu,r[9],r[15]||""],window.MG_ALIASES)};
+      s:nonZh?r[0]:r[1]||r[0],k:""};
     // history: one char per yearly snapshot 2022..2025; current award is o.l
     const cur=String(o.l),prev=o.h.length===4?o.h[3]:"?";
     o.nw=o.ml?!!(r[2]&4):prev==="-";
@@ -578,11 +584,37 @@ function prep(d){
     if(o.l<=3&&o.h.length===4){let n=1;for(let i=3;i>=0;i--){if(o.h[i]===cur)n++;else break}o.streak=n}
     if(o.lat!=null&&o.ml){const g=gcj(o.lat,o.lng);o.glat=g[0];o.glng=g[1]}else{o.glat=o.lat;o.glng=o.lng}
     return o});
-  rows.sort((a,b)=>crank[a.co]-crank[b.co]||cityTot[b.ci]-cityTot[a.ci]||(a.ci-b.ci)||a.l-b.l||a.s.localeCompare(b.s,loc));
+  rows.sort((a,b)=>crank[a.co]-crank[b.co]||cityTot[b.ci]-cityTot[a.ci]||(a.ci-b.ci)||a.l-b.l||cmp(a.s,b.s));
   const coByName={},cuByEn={};C.forEach((c,i)=>{coByName[c[0]]=i;coByName[c[1]]=i;});
   (d.cuisines_en||[]).forEach((e,i)=>{if(e)cuByEn[e]=d.cuisines[i];});
   const byU={};rows.forEach(r=>byU[r.u]=r);
-  return {C,T,rows,crank,cityTot,cuisines:d.cuisines,cuisinesEn:d.cuisines_en||[],coByName,cuByEn,updated:d.updated,byU,E:d.editions||[]};
+  return {C,T,_rawCities:rawCities,rows,crank,cityTot,cuisines:d.cuisines,cuisinesEn:d.cuisines_en||[],coByName,cuByEn,updated:d.updated,byU,E:d.editions||[],cmp,_idxAt:0,_idxReady:false,_idxCtx:null};
+}
+function initSearchCtx(){
+  if(!DB||DB._idxCtx)return DB&&DB._idxCtx;
+  const al=window.MG_ALIASES||{};
+  const coK=DB.C.map(c=>MG.index([c[0],c[1]],al));
+  const ciK=DB.T.map((t,i)=>MG.index([DB._rawCities[i][0],t[0],t[2]||""],al));
+  const cuK=DB.cuisines.map(cu=>cu?MG.index([cu],al):"");
+  return DB._idxCtx={al,coK,ciK,cuK};
+}
+function indexRowRange(end){
+  if(!DB||DB._idxReady)return;
+  const {al,coK,ciK,cuK}=initSearchCtx(),rows=DB.rows,limit=Math.min(end,rows.length);
+  for(let i=DB._idxAt;i<limit;i++){
+    const o=rows[i];
+    const parts=[MG.index([o.n,o.zhn,o.a,o.la],al),ciK[o.ci],coK[o.co],o.cui>=0?cuK[o.cui]:""].filter(Boolean);
+    o.k=parts.join(" ");
+  }
+  DB._idxAt=limit;
+  if(DB._idxAt>=rows.length){DB._idxReady=true;DB._idxCtx=null;}
+}
+function ensureSearchIndex(){if(DB&&!DB._idxReady)indexRowRange(DB.rows.length);}
+function warmSearchIndex(){
+  if(!DB||DB._idxReady)return;
+  const step=()=>{if(!DB||DB._idxReady)return;indexRowRange(DB._idxAt+2500);if(!DB._idxReady)schedule();};
+  const schedule=()=>typeof requestIdleCallback==="function"?requestIdleCallback(step,{timeout:1200}):setTimeout(step,40);
+  schedule();
 }
 
 // ---- URL hash <-> state (supports both Chinese and English names) ----
@@ -623,6 +655,7 @@ function shareURL(){const v=S.v;if(v==="me")S.v="list";const s=hashString();S.v=
 function activeFilterCount(){return (S.c?1:0)+(S.co!==""?1:0)+(S.ci!==""?1:0)+(S.cu?1:0)+(S.p?1:0)+S.f.size+(S.sv?1:0)+(S.change?1:0)}
 let searchCache={q:null,result:null};
 function filtered(ignore){
+  if(S.q&&S.q.trim())ensureSearchIndex();
   if(searchCache.q!==S.q){searchCache={q:S.q,result:MG.matcher(S.q,DB.rows)}}
   const match=searchCache.result,cu=S.cu?DB.cuisines.indexOf(S.cu):-1;
   const trip=S.trip?upTrip(S.trip):null;
@@ -752,9 +785,9 @@ function listRows(){
   if(S.v==="map"&&MAP.m&&MAP.ready){const b=MAP.m.getBounds();rs=rs.filter(r=>r.lat!=null&&b.contains([MAP.amap?r.glat:r.lat,MAP.amap?r.glng:r.lng]))}
   if(S.near&&ME)rs=rs.filter(r=>r.lat!=null).map(r=>[km(ME.lat,ME.lng,r.lat,r.lng),r]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   else if(S.v==="map")rs=rs.slice().sort((a,b)=>a.l-b.l);
-  else if(S.so==="level")rs=rs.slice().sort((a,b)=>a.l-b.l||DB.crank[a.co]-DB.crank[b.co]||a.s.localeCompare(b.s,loc));
-  else if(S.so==="new")rs=rs.slice().sort((a,b)=>((b.up?2:b.nw?1:0)-(a.up?2:a.nw?1:0))||a.l-b.l||a.s.localeCompare(b.s,loc));
-  else if(S.so==="name")rs=rs.slice().sort((a,b)=>a.s.localeCompare(b.s,loc));
+  else if(S.so==="level")rs=rs.slice().sort((a,b)=>a.l-b.l||DB.crank[a.co]-DB.crank[b.co]||DB.cmp(a.s,b.s));
+  else if(S.so==="new")rs=rs.slice().sort((a,b)=>((b.up?2:b.nw?1:0)-(a.up?2:a.nw?1:0))||a.l-b.l||DB.cmp(a.s,b.s));
+  else if(S.so==="name")rs=rs.slice().sort((a,b)=>DB.cmp(a.s,b.s));
   return rs;
 }
 function renderList(){
@@ -1211,6 +1244,7 @@ function renderSuggest(){
   cuisineHits.sort((a,b)=>b.score-a.score);
   const cuisines=cuisineHits.slice(0,3);
 
+  ensureSearchIndex();
   const m=MG.matcher(raw,DB.rows);
   for(const r of DB.rows){
     if(!m.test(r))continue;
@@ -1471,7 +1505,6 @@ $("installBtn").addEventListener("click",()=>{if(deferredPrompt){deferredPrompt.
   if(e.inapp&&!standalone&&!off)$("inappBar").hidden=false;
   $("inappHow").addEventListener("click",showInstall);
   $("inappX").addEventListener("click",()=>{$("inappBar").hidden=true;try{sessionStorage.setItem("mg-inapp","1")}catch(x){}});})();
-if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 matchMedia("(max-width:700px)").addEventListener("change",()=>{closeSheet();if(DB)render({fit:false})});
 
 // ---- load ----
@@ -1490,12 +1523,13 @@ async function healMismatch(){
   const fromHash=readHash();
   if(!fromHash){try{const s=localStorage.getItem("mg");if(s&&!s.startsWith("{")){history.replaceState(null,"","#"+s);readHash()}}catch(e){}}
   try{
-    const res=await fetch("data.json?v="+DATA_VER);if(!res.ok)throw new Error(res.status);
+    const res=await (window.__mgDataP||fetch("data.json?v="+DATA_VER));if(!res.ok)throw new Error(res.status);
     let d;
     if(res.body&&window.TextDecoder){
-      const rd=res.body.getReader(),parts=[];let got=0;
+      const rd=res.body.getReader(),parts=[];let got=0,lastMb="";
       for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
-        $("loading").textContent=`正在载入约 2 万家餐厅……已下载 ${(got/1048576).toFixed(1)} MB`}
+        const mb=(got/1048576).toFixed(1);
+        if(mb!==lastMb){lastMb=mb;$("loading").textContent=`正在载入约 2 万家餐厅……已下载 ${mb} MB`;}}
       const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
       d=JSON.parse(new TextDecoder().decode(all));
     }else d=await res.json();
@@ -1507,6 +1541,8 @@ async function healMismatch(){
     if(typeof MGUpdates!=="undefined")MGUpdates.start();
     if(typeof MGSync!=="undefined")MGSync.start();
     if(typeof MGMe!=="undefined")MGMe.mount();
+    warmSearchIndex();
+    if("serviceWorker" in navigator&&location.protocol==="https:")setTimeout(()=>navigator.serviceWorker.register("sw.js").catch(()=>{}),1200);
   }catch(e){$("list").innerHTML='<p class="empty">数据没能载入，请刷新页面再试。</p>'}
 })();
 </script>

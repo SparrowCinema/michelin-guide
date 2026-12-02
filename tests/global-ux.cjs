@@ -437,7 +437,23 @@ const {chromium}=require('playwright');
     await andPage.waitForFunction(()=>!!MAP.me&&MAP.amap===true);
     await andCtx.close();
 
+    // ---- 5. Top update banner default-expanded for unseen updates + direct #q= search with lazy indexing ----
+    const ubCtx=await browser.newContext({locale:'zh-CN',viewport:{width:1280,height:900}});
+    await stubRoutes(ubCtx);
+    const ubPage=await ubCtx.newPage();
+    ubPage.on('pageerror',e=>errors.push('ub: '+e.message));
+    await ubPage.goto(url+'/?lang=zh#q=新荣记');
+    await ubPage.waitForSelector('#updateBanner:not([hidden]) .ub-stats');
+    assert((await ubPage.locator('#list .restaurant-title').count())>0,'direct #q= link should lazily index and match restaurants immediately');
+    await ubPage.locator('#updateBanner .ub-close').click();
+    await ubPage.waitForSelector('#updateBanner.ub-compact .ub-bar');
+    await ubPage.reload();
+    await ubPage.waitForSelector('#updateBanner.ub-compact .ub-bar');
+    await ubPage.locator('#updateBanner .ub-bar').click();
+    await ubPage.waitForSelector('#updateBanner:not(.ub-compact) .ub-stats');
+    await ubCtx.close();
+
     assert.deepEqual(errors,[]);
-    console.log('PASS: global-ux — font version parity, ranked autocomplete, / shortcut, 4-lang header menu, clickable guides, active filter chips, directory sort, saved filters, desktop map split-view & clustering, list->map locate, booking/hours/Apple+Google+AMap links, nearby fallback, Android high-accuracy/watchPosition geolocation + map AMap switch, route reorder/slot/localized text, sync QR/privacy/cloud-delete, mobile Me 320–390 typography/sync-code/settings/accordion, en/ja/fr i18n, 320–1600 zero overflow.');
+    console.log('PASS: global-ux — font version parity, ranked autocomplete, / shortcut, 4-lang header menu, clickable guides, active filter chips, directory sort, saved filters, desktop map split-view & clustering, list->map locate, booking/hours/Apple+Google+AMap links, nearby fallback, Android high-accuracy/watchPosition geolocation + map AMap switch, expanded top update banner & lazy #q= search, route reorder/slot/localized text, sync QR/privacy/cloud-delete, mobile Me 320–390 typography/sync-code/settings/accordion, en/ja/fr i18n, 320–1600 zero overflow.');
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e.stack||e);process.exit(1);});
