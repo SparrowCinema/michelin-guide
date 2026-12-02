@@ -57,7 +57,7 @@ const MGMe=(()=>{
     fold('meSettings','偏好与关于','主题、语言与使用帮助',[appearance,about],'settings');
     const friends=document.createElement('section');friends.className='me-friends';
     const friendLang=nonZh?'en':'zh';
-    friends.innerHTML=`<a href="https://sparrowcinema.github.io/SparrowTribe/?v=2&amp;lang=${friendLang}#my" target="_blank" rel="noopener noreferrer"><img class="friend-logo" src="assets/tribe-logo.png" alt="" width="44" height="44" loading="lazy"><span class="friend-text"><strong>麻雀观影护照</strong><small>记录光影足迹，收藏每一次观影。</small></span><span aria-hidden="true">↗</span></a>`;
+    friends.innerHTML=`<a href="https://sparrowcinema.org/?v=2&amp;lang=${friendLang}#my" target="_blank" rel="noopener noreferrer"><img class="friend-logo" src="assets/tribe-logo.png" alt="" width="44" height="44" loading="lazy"><span class="friend-text"><strong>麻雀观影护照</strong><small>记录光影足迹，收藏每一次观影。</small></span><span aria-hidden="true">↗</span></a>`;
     $('meSettings').after(friends);
     fold('meFriends','友情链接','发现更多生活记录',[friends],'friends');
     const menu=document.createElement('div');menu.id='meMenu';menu.className='me-menu';$('mePassport').before(menu);['meCollection','mePassport','meTrips','meRecap'].forEach(id=>{if($(id))menu.append($(id));});
