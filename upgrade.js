@@ -1,6 +1,6 @@
 /* Travel, details, passport and snapshot views. Existing restaurant IDs remain unchanged. */
 // Must equal ASSET_VER in index.html and sw.js; index.html reloads fresh files when they disagree.
-const UPGRADE_VER="74";
+const UPGRADE_VER="75";
 let PERSONAL={version:2,trips:[],records:Object.create(null)},PRICE_DB={items:{},details:{}},upSelected='',upPickU='',upLoaded=false,upReadError=false;
 function upSave(next){
   if(upReadError){toast('已有旅行存储无法读取，已阻止覆盖。请先导出原始备份再恢复。');return false;}
@@ -708,7 +708,7 @@ function upInit(){
   });
   ['detailDlg','visitDlg','tripDlg','tripPickDlg'].forEach(id=>{const dlg=$(id);dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))closeAppDialog(dlg);});});
   $('detailDlg').addEventListener('close',()=>{upSetSEO(null);const url=new URL(location.href);url.searchParams.delete('restaurant');history.replaceState(null,'',url);updatePageIdentity();});
-  upBindDetailSwipe();upBindDetailSwipe('visitDlg');upBindVisitForms();upInitShare();
+  upBindDetailSwipe();upBindDetailSwipe('visitDlg');upBindVisitForms();upInitShare();upInitLiquidGlass();
   window.addEventListener('popstate',upRestoreDetail);
 
   upRender();upRestoreDetail();
@@ -722,3 +722,48 @@ function upInit(){
     if(href)([...plan.querySelectorAll('a')].find(a=>a.getAttribute('href')===href)||plan.querySelector('a'))?.focus({preventScroll:true});
   }).catch(()=>{});
 }
+
+function upInitLiquidGlass(){
+  const tracked=new WeakSet();
+  const updaters=[];
+  function attach(el,activeSel){
+    if(!el||tracked.has(el))return;
+    tracked.add(el);
+    el.classList.add('has-glass-lens');
+    const lens=document.createElement('span');
+    lens.className='glass-lens';
+    lens.setAttribute('aria-hidden','true');
+    el.insertBefore(lens,el.firstChild);
+    let raf=0;
+    const place=(instant)=>{
+      const active=el.querySelector(activeSel);
+      if(!active||!active.offsetWidth||!active.offsetHeight){lens.classList.remove('is-visible');return;}
+      if(instant)delete el.dataset.glassReady;
+      lens.style.width=active.offsetWidth+'px';
+      lens.style.height=active.offsetHeight+'px';
+      lens.style.transform=`translate3d(${active.offsetLeft}px,${active.offsetTop}px,0)`;
+      lens.classList.add('is-visible');
+      if(!el.dataset.glassReady)requestAnimationFrame(()=>{el.dataset.glassReady='1';});
+    };
+    const schedule=(instant)=>{if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{raf=0;place(instant);});};
+    const mo=new MutationObserver(()=>schedule(false));
+    mo.observe(el,{subtree:true,attributes:true,attributeFilter:['aria-current','aria-pressed','class']});
+    if(typeof ResizeObserver!=='undefined'){
+      const ro=new ResizeObserver(()=>schedule(true));
+      ro.observe(el);
+    }
+    updaters.push(()=>schedule(true));
+    schedule(true);
+  }
+  function scan(){
+    attach($('tabbar'),'button[aria-current="page"]');
+    document.querySelectorAll('.seg').forEach(el=>attach(el,'button[aria-pressed="true"]'));
+    document.querySelectorAll('.page-language-toggle').forEach(el=>attach(el,'b.on'));
+  }
+  scan();
+  const me=$('mePage');
+  if(me){const meMo=new MutationObserver(()=>scan());meMo.observe(me,{childList:true,subtree:true});}
+  window.addEventListener('resize',()=>updaters.forEach(fn=>fn()),{passive:true});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>updaters.forEach(fn=>fn()));
+}
+
